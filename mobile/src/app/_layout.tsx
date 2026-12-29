@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Stack, router } from 'expo-router';
 import { useIncomingShare } from 'expo-sharing';
@@ -15,7 +16,7 @@ import { Guide } from '../ui/guide';
 import { colors, loadTheme, useTheme } from '../ui/theme';
 
 /** Plays a link shared from the YouTube app. */
-function useSharedLinks(ready: boolean) {
+function useAndroidSharedLinks(ready: boolean) {
   const { sharedPayloads, clearSharedPayloads } = useIncomingShare();
 
   useEffect(() => {
@@ -30,6 +31,9 @@ function useSharedLinks(ready: boolean) {
     });
   }, [ready, sharedPayloads, clearSharedPayloads]);
 }
+
+// Sharing into the app is only set up for Android.
+const useSharedLinks = Platform.OS === 'android' ? useAndroidSharedLinks : () => {};
 
 export default function Layout() {
   const { bg } = useTheme();

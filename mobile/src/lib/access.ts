@@ -18,8 +18,9 @@ interface Access {
 
 export const access = createStore<Access & { error: string | null }>({ status: 'unknown', error: null });
 
-// The Android ID says which phone this is; the secret key proves it.
-const deviceId = () => Application.getAndroidId();
+// The device ID says which phone this is; the secret key proves it.
+let id = '';
+export const deviceId = () => id;
 let key = '';
 
 export const authHeaders = () => ({ 'X-Device-Id': deviceId(), 'X-Device-Key': key });
@@ -28,6 +29,7 @@ export const songUrl = (path: string) =>
   `${fullUrl(path)}?d=${deviceId()}&s=${access.get().stream ?? ''}`;
 
 export async function loadAccess() {
+  id = Platform.OS === 'ios' ? ((await Application.getIosIdForVendorAsync()) ?? '') : Application.getAndroidId();
   key = (await SecureStore.getItemAsync('key')) ?? '';
   if (!key) {
     key = `${Crypto.randomUUID()}${Crypto.randomUUID()}`.replace(/-/g, '');

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import * as Application from 'expo-application';
-import { checkAccess, fullUrl } from '../lib/access';
+import { checkAccess, deviceId, fullUrl } from '../lib/access';
 import { Pill, styles } from './components';
 import { colors, useTheme } from './theme';
 
@@ -107,7 +106,7 @@ export function AdminPanel() {
           <View key={status} style={{ gap: 10 }}>
             <Text style={styles.section}>{title} ({group.length})</Text>
             {group.map((phone) => {
-              const mine = phone.id === Application.getAndroidId();
+              const mine = phone.id === deviceId();
               return (
                 <View key={phone.id} style={{ backgroundColor: colors.card, borderRadius: 10, padding: 14, gap: 8 }}>
                   <Text style={[styles.text, { fontWeight: '700' }]}>
