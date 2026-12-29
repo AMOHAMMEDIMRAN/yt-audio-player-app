@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Stack, router } from 'expo-router';
 import { useIncomingShare } from 'expo-sharing';
 import { StatusBar } from 'expo-status-bar';
@@ -10,6 +11,7 @@ import { library, loadCachedLibrary, refreshLibrary, refreshRecommendations } fr
 import { play, player, stop } from '../lib/player';
 import { Dialogs, run } from '../ui/dialogs';
 import { Gate } from '../ui/gate';
+import { Guide } from '../ui/guide';
 import { colors, loadTheme, useTheme } from '../ui/theme';
 
 /** Plays a link shared from the YouTube app. */
@@ -32,6 +34,7 @@ function useSharedLinks(ready: boolean) {
 export default function Layout() {
   const { bg } = useTheme();
   const [ready, setReady] = useState(false);
+  const [guide, setGuide] = useState(false); // guide and terms, until accepted
   const { status } = access.use();
   const approved = ready && status === 'approved';
   useSharedLinks(approved);
@@ -39,6 +42,7 @@ export default function Layout() {
   useEffect(() => {
     void (async () => {
       await Promise.all([loadAccess(), loadCachedLibrary(), loadDownloads(), loadTheme(), loadCachedFeed()]);
+      setGuide(!(await AsyncStorage.getItem('termsAccepted')));
       await checkAccess();
       setReady(true);
     })();
@@ -46,7 +50,7 @@ export default function Layout() {
 
   useEffect(() => {
     if (ready && status !== 'approved') stop();
-    if (!approved) return;
+    if (!approved || guide) return;
     // Without a connection the saved library and downloads still work.
     void (async () => {
       try {
@@ -55,9 +59,23 @@ export default function Layout() {
         await refreshRecommendations();
       } catch {}
     })();
-  }, [ready, approved, status]);
+  }, [ready, approved, status, guide]);
 
   if (!ready) return null;
+  if (guide) {
+    return (
+      <>
+        <StatusBar style="light" />
+        <Guide
+          consent
+          onDone={() => {
+            setGuide(false);
+            void AsyncStorage.setItem('termsAccepted', '1');
+          }}
+        />
+      </>
+    );
+  }
   if (!approved) {
     return (
       <>
@@ -77,6 +95,8 @@ export default function Layout() {
         <Stack.Screen name="list/[id]" options={{ title: '' }} />
         <Stack.Screen name="browse" options={{ title: '' }} />
         <Stack.Screen name="admin" options={{ title: 'Admin' }} />
+        <Stack.Screen name="guide" options={{ headerShown: false }} />
+        <Stack.Screen name="terms" options={{ title: 'Terms and Conditions' }} />
         <Stack.Screen name="languages" options={{ title: 'Your languages' }} />
       </Stack>
       <Dialogs />

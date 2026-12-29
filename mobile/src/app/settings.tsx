@@ -79,6 +79,12 @@ export default function Settings() {
       <Pill label="Save name" disabled={!name.trim()} onPress={() => void save()} />
       {message && <Text style={styles.dim}>{message}</Text>}
       <Text style={styles.dim}>Songs come from YouTube through the Immufy server, which keeps what you play to suggest music.</Text>
+      <Pressable onPress={() => router.push('/guide')}>
+        <Text style={styles.text}>How to use Immufy</Text>
+      </Pressable>
+      <Pressable onPress={() => router.push('/terms')}>
+        <Text style={styles.text}>Terms and Conditions</Text>
+      </Pressable>
       <Pressable onPress={() => router.push('/admin')} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <Text style={styles.text}>Admin</Text>
         <Ionicons name="lock-closed-outline" size={20} color={colors.dim} />

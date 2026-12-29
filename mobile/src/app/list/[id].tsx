@@ -68,6 +68,13 @@ export default function List() {
             </View>
           </View>
         }
+        ListEmptyComponent={
+          id === 'downloads' && !list.tracks.length ? (
+            <Text style={[styles.dim, { padding: 16, lineHeight: 20 }]}>
+              No downloads yet. Tap ⋮ on any song, then Download, to play it without internet.
+            </Text>
+          ) : undefined
+        }
         renderItem={({ item }) => (
           <View style={{ paddingHorizontal: 16 }}>
             <TrackRow

@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { download, downloads } from '../lib/downloads';
 import { library, toggleFavorite } from '../lib/library';
 import {
   cycleRate, cycleRepeat, cycleSleep, next, playAt, player, previous, seekBy, seekTo,
@@ -57,6 +58,7 @@ export default function Player() {
   const { accent, bg } = useTheme();
   const s = player.use();
   const { favorites } = library.use();
+  const saved = downloads.use();
   const [showQueue, setShowQueue] = useState(false);
   const track = s.queue[s.index];
 
@@ -97,7 +99,7 @@ export default function Player() {
           <Text style={[styles.section, { flex: 1 }]} numberOfLines={2}>{track.title}</Text>
           <IconButton icon={liked ? 'heart' : 'heart-outline'} color={liked ? accent : colors.text} size={30} label="Favourite" onPress={() => run(() => toggleFavorite(track))} />
         </View>
-        {s.error && <Text style={styles.error}>{s.error}</Text>}
+        {(s.error ?? saved.error) && <Text style={styles.error}>{s.error ?? saved.error}</Text>}
 
         <SeekBar position={s.position} duration={s.duration} />
 
@@ -116,6 +118,13 @@ export default function Player() {
 
         <View style={[local.between, { marginBottom: 12 }]}>
           <IconButton icon="share-social-outline" label="Share" onPress={() => void Share.share({ message: `https://youtu.be/${track.videoId}` })} />
+          {saved.busy.includes(track.videoId) ? (
+            <ActivityIndicator color={accent} />
+          ) : saved.tracks.some((t) => t.videoId === track.videoId) ? (
+            <Ionicons name="arrow-down-circle" size={28} color={accent} accessibilityLabel="Downloaded" />
+          ) : (
+            <IconButton icon="arrow-down-circle-outline" size={28} label="Download" onPress={() => void download(track)} />
+          )}
           <IconButton icon="list" size={28} color={showQueue ? accent : colors.text} label="Queue" onPress={() => setShowQueue(!showQueue)} />
         </View>
         <View style={local.chips}>
