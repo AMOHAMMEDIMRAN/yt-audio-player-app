@@ -1,11 +1,12 @@
-import { PrismaClient } from "../generated/prisma";
-import { PrismaPg } from "@prisma/adapter-pg";
+import postgres from "@prisma/orm-postgres/runtime";
+import { contractFromJson } from "@prisma/orm-postgres/static";
 import { config } from "../config/settings";
+import type { Contract } from "../prisma/contract.d";
+import contractJson from "../prisma/contract.json" with { type: "json" };
 
-const adapter = new PrismaPg({
-  connectionString: config.get("DATABASE_URL"),
+export const db = postgres({
+  contract: contractFromJson<Contract>(contractJson),
+  url: config.get("DATABASE_URL"),
 });
 
-export const prisma = new PrismaClient({
-  adapter,
-});
+export const orm = db.orm.public;

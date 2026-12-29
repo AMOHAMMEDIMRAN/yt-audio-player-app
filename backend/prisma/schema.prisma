@@ -1,9 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
   output   = "../src/generated/prisma"
@@ -13,52 +7,90 @@ datasource db {
   provider = "postgresql"
 }
 
+// One row per phone, keyed by its Android device ID.
+model Device {
+  id        String   @id
+  name      String   @default("My phone")
+  languages String[] @default([])
+  createdAt DateTime @default(now())
 
-model User {
-  id        String     @id @default(uuid())
-  email     String     @unique
-  verified  Boolean    @default(false)
-  createdAt DateTime   @default(now())
+  // Who may use the server. A new phone waits until the owner approves it.
+  status      AccessStatus @default(pending)
+  model       String       @default("")
+  keyHash     String?
+  requestedAt DateTime?
+  lastSeenAt  DateTime?
+
+  events    ListenEvent[]
+  favorites Favorite[]
   playlists Playlist[]
 }
 
-model UrlHistory {
-  id        String   @id @default(uuid())
-  url       String
+model Song {
+  videoId  String @id
+  title    String
+  duration Int    @default(0)
+
+  events    ListenEvent[]
+  favorites Favorite[]
+  playlists PlaylistSong[]
+}
+
+enum AccessStatus {
+  pending
+  approved
+  blocked
+}
+
+enum EventKind {
+  play
+  download
+}
+
+model ListenEvent {
+  id        String    @id @default(uuid())
+  deviceId  String
   videoId   String
-  title     String?
-  thumbnail String?
-  userId    String?
+  kind      EventKind @default(play)
+  listened  Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  song   Song   @relation(fields: [videoId], references: [videoId])
+
+  @@index([deviceId, createdAt(sort: Desc)])
+}
+
+model Favorite {
+  deviceId  String
+  videoId   String
   createdAt DateTime @default(now())
 
-  @@index([userId, createdAt(sort: Desc)])
-  @@index([createdAt(sort: Desc)])
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  song   Song   @relation(fields: [videoId], references: [videoId])
+
+  @@id([deviceId, videoId])
 }
 
 model Playlist {
-  id          String         @id @default(uuid())
-  name        String
-  description String?
-  userId      String?
-  user        User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  items       PlaylistItem[]
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  id        String   @id @default(uuid())
+  deviceId  String
+  name      String
+  createdAt DateTime @default(now())
 
-  @@index([userId, createdAt(sort: Desc)])
+  device Device         @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  songs  PlaylistSong[]
+
+  @@index([deviceId])
 }
 
-model PlaylistItem {
-  id         String   @id @default(uuid())
+model PlaylistSong {
   playlistId String
-  playlist   Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
-  url        String
   videoId    String
-  title      String?
-  thumbnail  String?
-  order      Int      @default(0)
-  addedAt    DateTime @default(now())
+  position   Int
 
-  @@index([playlistId, order])
+  playlist Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  song     Song     @relation(fields: [videoId], references: [videoId])
+
+  @@id([playlistId, videoId])
 }
-

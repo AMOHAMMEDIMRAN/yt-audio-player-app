@@ -1,31 +1,28 @@
 import express from "express";
-import authRouter from "./routes/auth.route";
 import youtubeRouter from "./routes/youtube.route";
-import playlistRouter from "./routes/playlist.route";
+import libraryRouter from "./routes/library.route";
+import accessRouter from "./routes/access.route";
+import adminRouter from "./routes/admin.route";
+import { requireApproved } from "./middlewares/access.middleware";
 import helmet from "helmet";
 import cors from "cors";
 import { config } from "./config/settings";
+import { globalErrorHandler } from "./middlewares/error.middleware";
 
 export const app = express();
+// Behind a reverse proxy on the same machine, limit by the real client address.
+app.set("trust proxy", "loopback");
 
-app.use(express.json());
-app.use(helmet());
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      // Allow requests with no origin (mobile apps, Postman, etc.)
-      if (!origin) return callback(null, true);
+// A whole playlist can be saved in one request.
+app.use(express.json({ limit: "1mb" }));
+// Audio is played by clients on other origins.
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+// Native mobile apps send no Origin header; this list only matters for browsers.
+app.use(cors({ origin: config.get("CORS_ALLOWED_ORIGINS") }));
 
-      if (config.get("CORS_ALLOWED_ORIGINS").includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error("Not allowed by CORS"));
-      }
-    },
-    credentials: true,
-  }),
-);
+app.use("/api/v1/access", accessRouter);
+app.use("/api/v1/admin", adminRouter);
+app.use("/api/v1/yt", requireApproved, youtubeRouter);
+app.use("/api/v1/me", requireApproved, libraryRouter);
 
-app.use("/api/v1/auth", authRouter);
-app.use("/api/v1/yt", youtubeRouter);
-app.use("/api/v1/playlists", playlistRouter);
+app.use(globalErrorHandler);

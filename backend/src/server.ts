@@ -1,17 +1,13 @@
 import { config } from "./config/settings";
-import { prisma } from "./database/db";
+import { orm } from "./database/db";
 import { app } from "./app";
-import { redis } from "./config/redis";
 
 class Bootstrap {
   public static async startServer() {
     try {
-      await prisma.$connect();
+      // Fails here, not on the first request, if the database is unreachable.
+      await orm.Device.limit(1).all();
       console.log("Database connected");
-      if (!redis.isOpen) {
-        await redis.connect();
-        console.log("Redis connected");
-      }
 
       app.listen(config.get("PORT"), () => {
         console.log(`Server running on port ${config.get("PORT")}`);
