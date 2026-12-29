@@ -1,0 +1,13 @@
+# Listens only on this machine; nginx publishes it with HTTPS.
+name: immufy
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:6767:6767"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    mem_limit: 1g
+    cpus: 1.5
