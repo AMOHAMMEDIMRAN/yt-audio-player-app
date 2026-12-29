@@ -1,0 +1,14 @@
+[Unit]
+Description=Immufy: music server
+After=immufy-db-tunnel.service
+Wants=immufy-db-tunnel.service
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=%h/orca/yt-audio-player-app/backend
+ExecStart=%h/.local/share/mise/installs/node/26.13.0/bin/node node_modules/tsx/dist/cli.mjs src/server.ts
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

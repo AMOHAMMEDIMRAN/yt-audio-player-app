@@ -1,0 +1,11 @@
+[Unit]
+Description=Immufy: database tunnel to imran-server
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/ssh -N -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -L 127.0.0.1:5433:127.0.0.1:5432 imran-server
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target
